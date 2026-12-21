@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Build outputs
+build/
+dist/
+*.spec.bak
+
+# Models and downloads (fetched by scripts/download_models.py)
+models/
+*.tar.bz2
+
+# Local scratch / logs
+scratch/
+*.log
+
+# Tool caches
+.ruff_cache/
+
+# other stuff
+/docs/

@@ -1,0 +1,8 @@
+{
+  "uuid": "live-transcriber-helper@local",
+  "name": "Live Transcriber Helper",
+  "description": "Companion for the Live Audio Transcriber app. Keeps its subtitle overlay always on top, positions and clamps it on GNOME Wayland, hides it from the taskbar/overview/Alt+Tab and forwards global hotkeys (toggle background, font size, hide overlay).",
+  "shell-version": ["45", "46", "47", "48", "49"],
+  "settings-schema": "org.gnome.shell.extensions.live-transcriber-helper",
+  "version": 1
+}

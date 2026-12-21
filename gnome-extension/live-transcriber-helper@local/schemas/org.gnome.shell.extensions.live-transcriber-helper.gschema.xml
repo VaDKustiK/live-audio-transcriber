@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="gnome-shell-extensions">
+  <schema id="org.gnome.shell.extensions.live-transcriber-helper"
+          path="/org/gnome/shell/extensions/live-transcriber-helper/">
+    <key name="toggle-background" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;b']</default>
+      <summary>Toggle caption background (card / text-only)</summary>
+      <description>Global hotkey sent to the Live Audio Transcriber app as the action "toggle-background".</description>
+    </key>
+    <key name="font-increase" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;equal']</default>
+      <summary>Increase the subtitle font size</summary>
+      <description>Global hotkey sent to the app as the action "font-increase".</description>
+    </key>
+    <key name="font-decrease" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;minus']</default>
+      <summary>Decrease the subtitle font size</summary>
+      <description>Global hotkey sent to the app as the action "font-decrease".</description>
+    </key>
+    <key name="toggle-overlay" type="as">
+      <default>['&lt;Control&gt;&lt;Shift&gt;h']</default>
+      <summary>Show / hide the subtitle overlay</summary>
+      <description>Global hotkey sent to the app as the action "toggle-overlay".</description>
+    </key>
+  </schema>
+</schemalist>

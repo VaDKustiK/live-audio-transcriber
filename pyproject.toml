@@ -1,0 +1,46 @@
+[project]
+name = "live-audio-transcriber"
+version = "1.0.0"
+description = "Offline, real-time multilingual meeting subtitles overlay (Parakeet TDT 0.6B v3 via sherpa-onnx + Silero VAD)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    # QtCore / QtGui / QtWidgets / QtNetwork all live in PySide6-Essentials; the
+    # full PySide6 metapackage would also pull in QtWebEngine (~150 MB).
+    "pyside6-essentials>=6.9",
+    "sherpa-onnx>=2.0.4",
+    "numpy>=2.0",
+    "onnxruntime>=1.20",
+    "soxr>=1.0",
+    "sounddevice>=0.5",
+    "lingua-language-detector>=2.0",
+    "pyaudiowpatch>=0.2.12; sys_platform == 'win32'",
+    "jeepney>=0.9; sys_platform == 'linux'",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+    "pyinstaller>=6.16",
+]
+
+[project.scripts]
+live-transcriber = "live_transcriber.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["live_transcriber*"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
