@@ -18,8 +18,8 @@ jobs:
         os: [windows-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
       - name: Install Linux Qt libraries
         if: runner.os == 'Linux'
         run: |
@@ -44,8 +44,8 @@ jobs:
             ext: tar.gz
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
       - name: Install Linux Qt libraries
         if: runner.os == 'Linux'
         run: |
@@ -64,7 +64,7 @@ jobs:
       - name: Package
         if: runner.os == 'Linux'
         run: tar -C dist -czf "LiveAudioTranscriber-${{ github.ref_name }}-${{ matrix.target }}.tar.gz" LiveTranscriber
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.target }}
           path: LiveAudioTranscriber-${{ github.ref_name }}-${{ matrix.target }}.${{ matrix.ext }}
@@ -77,7 +77,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           path: assets
           merge-multiple: true

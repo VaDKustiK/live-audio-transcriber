@@ -5,7 +5,7 @@ description = "Offline, real-time multilingual meeting subtitles overlay (Parake
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15"
 dependencies = [
     # QtCore / QtGui / QtWidgets / QtNetwork all live in PySide6-Essentials; the
     # full PySide6 metapackage would also pull in QtWebEngine (~150 MB).
