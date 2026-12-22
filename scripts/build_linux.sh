@@ -29,13 +29,17 @@ fi
 # Desktop entry (icon copied next to the binary so the launcher finds it)
 cp "$ROOT/live_transcriber/assets/appicon.png" "$OUT/appicon.png"
 cp "$ROOT/LICENSE" "$OUT/LICENSE"
+cp "$ROOT/README.md" "$OUT/README.md"
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$OUT/THIRD_PARTY_NOTICES.md"
+rm -rf "$OUT/gnome-extension"
+cp -r "$ROOT/gnome-extension" "$OUT/gnome-extension"
 cat > "$OUT/live-transcriber.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Live Audio Transcriber
 Comment=Offline real-time multilingual meeting subtitles
-Exec=$OUT/LiveTranscriber
-Icon=$OUT/appicon.png
+Exec=sh -c 'cd "\$(dirname "%k")" && exec ./LiveTranscriber'
+Icon=audio-input-microphone
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 StartupNotify=false

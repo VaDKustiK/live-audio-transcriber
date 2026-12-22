@@ -31,6 +31,7 @@ if (Test-Path (Join-Path $Root "models\sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int
 }
 Copy-Item -Force (Join-Path $Root "README.md") $Out -ErrorAction SilentlyContinue
 Copy-Item -Force (Join-Path $Root "LICENSE") $Out -ErrorAction SilentlyContinue
+Copy-Item -Force (Join-Path $Root "THIRD_PARTY_NOTICES.md") $Out -ErrorAction SilentlyContinue
 
 Write-Host ""
 Write-Host "Done: $Out\LiveTranscriber.exe"
