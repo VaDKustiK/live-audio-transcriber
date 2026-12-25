@@ -59,7 +59,7 @@ def test_initial_placement_is_bottom_centred_inside_work_area(overlay, qapp):
     assert 0 <= y and y + h <= 1040
     # close to the bottom of the work area
     assert 1040 - (y + h) >= 50
-    assert w <= int(1920 * 0.75) + 2
+    assert w <= int(1920 * 0.90) + 2
 
 
 def test_text_is_rendered_and_partial_then_final(overlay, qapp):
@@ -91,7 +91,7 @@ def test_long_text_wraps_within_max_width_and_stays_on_screen(overlay, qapp):
     model.on_final("system", 1, long_text)
     qapp.processEvents()
     x, y, w, h = ov.current_geometry()
-    assert w <= int(1920 * 0.75) + 3
+    assert w <= int(1920 * 0.90) + 3
     assert x >= 0 and x + w <= 1920 and y >= 0 and y + h <= 1040
     assert h > 60  # wrapped to several lines
     # the rich text document height matches what we reserved
@@ -338,3 +338,170 @@ def test_dragged_position_is_restored_from_config(tmp_config, qapp):
     qapp.processEvents()
     assert ov.current_geometry()[:2] == (300, 200)
     ov.close()
+
+
+def test_auto_hide_defaults(tmp_config):
+    assert tmp_config.get_int("max-width-percent") == 90
+    assert tmp_config.get_bool("auto-hide-enabled") is True
+    assert tmp_config.get_int("auto-hide-seconds") == 60
+    assert tmp_config.get_int("overlay-width") == 0
+    assert tmp_config.get_int("overlay-height") == 0
+
+
+def test_auto_hide_fades_and_new_speech_reveals(overlay, qapp):
+    from PySide6.QtTest import QTest
+
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "hello there")
+    qapp.processEvents()
+    assert ov._idle_timer.isActive()
+    ov._fade.setDuration(10)
+    ov._on_idle_timeout()
+    assert ov._auto_hidden is True
+    QTest.qWait(90)
+    qapp.processEvents()
+    assert not ov.isVisible()
+
+    events = []
+    ov.auto_hidden_changed.connect(events.append)
+    model.on_final("system", 2, "new speech")
+    qapp.processEvents()
+    assert ov.isVisible() and ov._auto_hidden is False
+    assert events == [False]
+    assert "new speech" in ov.text.toPlainText()
+    assert ov._idle_timer.isActive()
+    assert ov.windowOpacity() == 1.0
+
+
+def test_auto_hide_disabled_keeps_overlay_visible(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    cfg.save({"auto-hide-enabled": False})
+    ov.apply_config()
+    assert not ov._idle_timer.isActive()
+    model.on_final("system", 1, "still here")
+    qapp.processEvents()
+    ov._on_idle_timeout()
+    qapp.processEvents()
+    assert ov.isVisible() and ov._auto_hidden is False
+    assert not ov._idle_timer.isActive()
+
+
+def test_alert_status_and_hover_prevent_auto_hide(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "hello")
+    ov.set_status("Microphone: not found", alert=True)
+    qapp.processEvents()
+    ov._on_idle_timeout()
+    assert ov._auto_hidden is False and ov.isVisible()
+    assert ov._idle_timer.isActive()
+
+    ov.set_status("", alert=False)
+    QApplication.sendEvent(ov, QEnterEvent(QPointF(5, 5), QPointF(5, 5), QPointF(50, 50)))
+    ov._on_idle_timeout()
+    assert ov._auto_hidden is False and ov.isVisible()
+    QApplication.sendEvent(ov, QEvent(QEvent.Leave))
+
+
+def test_manual_hide_is_not_undone_by_new_speech(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "hello")
+    ov.hide_overlay()
+    assert not ov.isVisible()
+    model.on_final("system", 2, "more speech")
+    qapp.processEvents()
+    assert not ov.isVisible()
+    ov.reveal()
+    assert ov.isVisible()
+
+
+def test_fixed_size_from_config(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "Fixed size me")
+    cfg.save({"overlay-width": 640, "overlay-height": 180})
+    ov.apply_config()
+    qapp.processEvents()
+    x, y, w, h = ov.current_geometry()
+    assert (w, h) == (640, 180)
+    assert x >= 0 and x + w <= 1920 and y >= 0 and y + h <= 1040
+
+
+def test_resize_zone_detection(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "Zone check")
+    qapp.processEvents()
+    x, y, w, h = ov.current_geometry()
+    assert ov._resize_zone_at(QPoint(x + w // 2, y + h // 2)) == ""
+    assert ov._resize_zone_at(QPoint(x + 2, y + h // 2)) == "left"
+    assert ov._resize_zone_at(QPoint(x + w - 2, y + h // 2)) == "right"
+    assert ov._resize_zone_at(QPoint(x + w // 2, y + 2)) == "top"
+    assert ov._resize_zone_at(QPoint(x + w // 2, y + h - 2)) == "bottom"
+    assert ov._resize_zone_at(QPoint(x + w - 2, y + h - 2)) == "right-bottom"
+    assert ov._resize_zone_at(QPoint(x + 2, y + 2)) == "left-top"
+
+
+def test_alt_highlight_shows_text_coloured_border(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    assert not ov._resize_frame.isVisible()
+    ov._set_alt_active(True)
+    assert ov._resize_frame.isVisible()
+    assert cfg.get("text-color") in ov._resize_frame.styleSheet()
+    assert ov._resize_frame.geometry() == ov.rect()
+    ov._set_alt_active(False)
+    assert not ov._resize_frame.isVisible()
+
+
+def test_alt_drag_right_edge_resizes_width_only(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "Resize me")
+    qapp.processEvents()
+    x0, y0, w0, h0 = ov.current_geometry()
+    resized = []
+    ov.resized.connect(lambda w, h: resized.append((w, h)))
+    _press(ov.text.viewport(), (x0 + w0 - 3, y0 + h0 // 2))
+    assert ov._resizing is True and ov._dragging is False
+    _move(ov.text.viewport(), (x0 + w0 - 3 + 140, y0 + h0 // 2))
+    x1, y1, w1, h1 = ov.current_geometry()
+    assert w1 == w0 + 140 and (x1, y1) == (x0, y0)
+    assert h1 == h0
+    _release(ov.text.viewport(), (x0 + w0 - 3 + 140, y0 + h0 // 2))
+    assert ov._resizing is False
+    assert resized == [(w1, 0)]
+    assert tuple(ov.geometry().getRect()) == (x1, y1, w1, h1)
+
+
+def test_alt_drag_left_edge_moves_x_and_resizes(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "Resize me")
+    qapp.processEvents()
+    x0, y0, w0, h0 = ov.current_geometry()
+    moved = []
+    ov.moved.connect(lambda x, y: moved.append((x, y)))
+    _press(ov.text.viewport(), (x0 + 3, y0 + h0 // 2))
+    assert ov._resizing is True and "left" in ov._resize_zone
+    _move(ov.text.viewport(), (x0 + 3 - 60, y0 + h0 // 2))
+    x1, y1, w1, h1 = ov.current_geometry()
+    assert w1 == w0 + 60 and x1 == x0 - 60 and y1 == y0
+    _release(ov.text.viewport(), (x0 + 3 - 60, y0 + h0 // 2))
+    assert moved == [(x1, y1)]
+
+
+def test_alt_drag_bottom_edge_resizes_height_and_clamps_min_width(overlay, qapp):
+    ov, model, backend, cfg = overlay
+    model.on_final("system", 1, "One line")
+    qapp.processEvents()
+    x0, y0, w0, h0 = ov.current_geometry()
+    resized = []
+    ov.resized.connect(lambda w, h: resized.append((w, h)))
+    _press(ov.text.viewport(), (x0 + w0 // 2, y0 + h0 - 3))
+    assert ov._resizing and "bottom" in ov._resize_zone
+    _move(ov.text.viewport(), (x0 + w0 // 2, y0 + h0 - 3 + 70))
+    x1, y1, w1, h1 = ov.current_geometry()
+    assert h1 == h0 + 70 and w1 == w0 and (x1, y1) == (x0, y0)
+    _release(ov.text.viewport(), (x0 + w0 // 2, y0 + h0 - 3 + 70))
+    assert resized == [(0, h1)]
+
+    _press(ov.text.viewport(), (x1 + w1 - 3, y1 + h1 // 2))
+    _move(ov.text.viewport(), (x1 - 500, y1 + h1 // 2))
+    _, _, w2, _ = ov.current_geometry()
+    assert w2 == 160
+    _release(ov.text.viewport(), (x1 - 500, y1 + h1 // 2))

@@ -29,6 +29,7 @@ APPEARANCE_KEYS = {
     "font-family", "font-size", "font-weight", "text-color", "partial-text-color",
     "background-enabled", "background-color", "border-radius", "padding",
     "max-width-percent", "max-lines", "show-source-labels",
+    "overlay-width", "overlay-height", "auto-hide-enabled", "auto-hide-seconds",
 }
 ENGINE_LIVE_KEYS = {"vad-threshold", "silence-ms", "partial-interval-ms", "max-segment-seconds"}
 TRANSCRIPT_KEYS = {"save-transcript", "transcript-dir", "transcript-format"}
@@ -183,6 +184,8 @@ class TranscriberApp(QObject):
 
         self.overlay.action_requested.connect(self.handle_action)
         self.overlay.moved.connect(self._on_overlay_moved)
+        self.overlay.resized.connect(self._on_overlay_resized)
+        self.overlay.auto_hidden_changed.connect(lambda _hidden: self._sync_tray())
         self.model.finalized.connect(self._on_line_finalized)
 
         self._save_pos_timer = QTimer(self)
@@ -387,12 +390,9 @@ class TranscriberApp(QObject):
 
     def _toggle_overlay(self) -> None:
         if self.overlay.isVisible():
-            self.overlay.hide()
+            self.overlay.hide_overlay()
         else:
-            self.overlay.show()
-            self.overlay.raise_()
-            self.overlay._last_html = ""
-            self.overlay._on_model_changed()
+            self.overlay.reveal()
         self._sync_tray()
 
     def _save(self, changes: dict) -> None:
@@ -672,6 +672,9 @@ class TranscriberApp(QObject):
     def _on_overlay_moved(self, x: int, y: int) -> None:
         self._pending_pos = (x, y)
         self._save_pos_timer.start()
+
+    def _on_overlay_resized(self, width: int, height: int) -> None:
+        self._save({"overlay-width": width, "overlay-height": height})
 
     def _save_overlay_position(self) -> None:
         if self._pending_pos is None:
